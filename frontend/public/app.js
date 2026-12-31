@@ -408,10 +408,154 @@ function setupEventListeners() {
   });
 }
 
+function launchNewYearCelebration() {
+  const toast = document.getElementById('nyGreetingToast');
+  const closeBtn = document.getElementById('nyToastClose');
+  const canvas = document.getElementById('nyFireworksCanvas');
+
+  const dismissToast = () => {
+    if (toast) toast.classList.add('ny-hide');
+    if (canvas) canvas.classList.add('fade-out');
+  };
+
+  if (closeBtn) {
+    closeBtn.addEventListener('click', dismissToast);
+  }
+
+  const autoDismissTimer = window.setTimeout(dismissToast, 6000);
+
+  if (!canvas || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    return;
+  }
+
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  const resize = () => {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(window.innerWidth * dpr);
+    canvas.height = Math.floor(window.innerHeight * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  };
+  resize();
+  window.addEventListener('resize', resize);
+
+  const colors = ['#dfbe6f', '#ff5e5b', '#25d366', '#ffd166', '#4cc9f0', '#ffffff', '#ff9f1c'];
+  const particles = [];
+  const rockets = [];
+
+  function spawnCrackerBurst(x, y) {
+    const baseColor = colors[Math.floor(Math.random() * colors.length)];
+    const accentColor = colors[Math.floor(Math.random() * colors.length)];
+    const count = 42;
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
+      const speed = 1.8 + Math.random() * 4.2;
+      particles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        alpha: 1,
+        decay: 0.015 + Math.random() * 0.014,
+        size: 1.8 + Math.random() * 2.2,
+        color: i % 2 === 0 ? baseColor : accentColor,
+      });
+    }
+  }
+
+  function launchRocket() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    rockets.push({
+      x: w * (0.15 + Math.random() * 0.7),
+      y: h * 0.92,
+      vx: (Math.random() - 0.5) * 2.2,
+      vy: -(7.5 + Math.random() * 3.5),
+      targetY: h * (0.15 + Math.random() * 0.32),
+      color: colors[Math.floor(Math.random() * colors.length)],
+    });
+  }
+
+  // Immediate opening cracker bursts + staggered launches
+  spawnCrackerBurst(window.innerWidth * 0.28, window.innerHeight * 0.26);
+  spawnCrackerBurst(window.innerWidth * 0.72, window.innerHeight * 0.24);
+  const launchIntervals = [250, 650, 1150, 1750, 2400, 3100, 3800];
+  launchIntervals.forEach((delay) => window.setTimeout(launchRocket, delay));
+
+  const startTime = performance.now();
+  let animId = 0;
+
+  function frame(now) {
+    const elapsed = now - startTime;
+    ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+    for (let i = rockets.length - 1; i >= 0; i--) {
+      const r = rockets[i];
+      r.x += r.vx;
+      r.y += r.vy;
+      r.vy += 0.12;
+
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, 2.5, 0, Math.PI * 2);
+      ctx.fillStyle = r.color;
+      ctx.fill();
+
+      if (r.y <= r.targetY || r.vy >= -0.5) {
+        spawnCrackerBurst(r.x, r.y);
+        rockets.splice(i, 1);
+      }
+    }
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.06;
+      p.vx *= 0.985;
+      p.alpha -= p.decay;
+
+      if (p.alpha <= 0) {
+        particles.splice(i, 1);
+        continue;
+      }
+
+      ctx.globalAlpha = p.alpha;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fillStyle = p.color;
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    if (elapsed < 6500 || particles.length > 0 || rockets.length > 0) {
+      animId = window.requestAnimationFrame(frame);
+    } else {
+      window.removeEventListener('resize', resize);
+      window.clearTimeout(autoDismissTimer);
+      canvas.remove();
+    }
+  }
+
+  animId = window.requestAnimationFrame(frame);
+
+  if (closeBtn) {
+    closeBtn.addEventListener('click', () => {
+      window.clearTimeout(autoDismissTimer);
+      window.setTimeout(() => {
+        window.cancelAnimationFrame(animId);
+        window.removeEventListener('resize', resize);
+        canvas.remove();
+      }, 600);
+    });
+  }
+}
+
 async function initApp() {
   document.getElementById('yearNow').textContent = String(new Date().getFullYear());
   setupEventListeners();
   updateEstimator();
+  launchNewYearCelebration();
 
   try {
     const [fabricsData, stitchingData, galleryData] = await Promise.all([
