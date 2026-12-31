@@ -1,0 +1,14 @@
+{
+  "name": "bm-textiles-frontend",
+  "version": "1.0.0",
+  "description": "Node.js frontend server for B.M Textiles - Prestigious Textiles Showroom",
+  "main": "server.js",
+  "scripts": {
+    "build": "node --check server.js && node --check public/app.js",
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.1"
+  }
+}
