@@ -1,0 +1,32 @@
+services:
+  bm-textiles:
+    build: .
+    container_name: bm-textiles-web
+    restart: unless-stopped
+    expose:
+      - "3000"
+    environment:
+      - PORT=3000
+      - FASTAPI_HOST=127.0.0.1
+      - FASTAPI_PORT=8010
+      - DB_PATH=/app/data/bm_textiles.db
+    volumes:
+      - ./data:/app/data
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: bm-textiles-caddy
+    restart: unless-stopped
+    depends_on:
+      - bm-textiles
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

@@ -1,0 +1,3 @@
+:80 {
+	reverse_proxy bm-textiles:3000
+}
